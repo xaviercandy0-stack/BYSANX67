@@ -1,0 +1,463 @@
+-- ============================================================
+-- DEEPSEEK JALBREK
+-- Menú custom desde cero · 18 opciones · Samsung Tab A9
+-- Asesinos vs Policías · by chavixq
+-- ============================================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInput = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- ===================== ESTADO =====================
+local S = {
+    Aimbot = false,
+    AimPart = "Head",
+    FOV = 180,
+    Smooth = 5,
+    ESP = false,
+    ESPBox = true,
+    ESPHealth = true,
+    ESPDist = true,
+    Hitbox = false,
+    HitSize = 14,
+    Fly = false,
+    Invisible = false,
+    Wallhack = false,
+    Speed = false,
+    SpeedValue = 28,
+    Jump = false,
+    JumpValue = 80,
+    Noclip = false,
+    InfJump = false,
+    TPKill = false
+}
+
+local ESPFolder = {}
+local flyBV, flyBG
+local noclipConn
+
+-- ===================== UTIL =====================
+local function getParent()
+    return (gethui and gethui()) or CoreGui
+end
+
+local function notify(txt)
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "DeepNotif"
+    sg.ResetOnSpawn = false
+    sg.IgnoreGuiInset = true
+    sg.DisplayOrder = 999999
+    sg.Parent = getParent()
+
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(0.7, 0, 0, 50)
+    f.Position = UDim2.new(0.15, 0, 0.06, 0)
+    f.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+    f.Parent = sg
+    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+
+    local t = Instance.new("TextLabel")
+    t.Size = UDim2.fromScale(1, 1)
+    t.BackgroundTransparency = 1
+    t.Text = txt
+    t.TextColor3 = Color3.new(1,1,1)
+    t.Font = Enum.Font.GothamBold
+    t.TextSize = 16
+    t.Parent = f
+
+    task.delay(3, function() sg:Destroy() end)
+end
+
+-- ===================== GUI =====================
+local Screen = Instance.new("ScreenGui")
+Screen.Name = "DeepSeekJalbrek"
+Screen.ResetOnSpawn = false
+Screen.IgnoreGuiInset = true
+Screen.DisplayOrder = 99990
+Screen.Parent = getParent()
+
+-- Botón flotante
+local FloatBtn = Instance.new("TextButton")
+FloatBtn.Name = "OpenBtn"
+FloatBtn.Size = UDim2.fromOffset(68, 68)
+FloatBtn.Position = UDim2.new(0, 16, 0.42, 0)
+FloatBtn.BackgroundColor3 = Color3.fromRGB(79, 111, 255)
+FloatBtn.Text = "≡"
+FloatBtn.TextColor3 = Color3.new(1,1,1)
+FloatBtn.TextSize = 32
+FloatBtn.Font = Enum.Font.GothamBold
+FloatBtn.AutoButtonColor = true
+FloatBtn.ZIndex = 100
+FloatBtn.Parent = Screen
+Instance.new("UICorner", FloatBtn).CornerRadius = UDim.new(1, 0)
+
+local stroke = Instance.new("UIStroke", FloatBtn)
+stroke.Color = Color3.new(1,1,1)
+stroke.Thickness = 1.8
+stroke.Transparency = 0.4
+
+-- Frame principal
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.fromOffset(360, 520)
+Main.Position = UDim2.new(0.5, -180, 0.5, -260)
+Main.BackgroundColor3 = Color3.fromRGB(16, 16, 24)
+Main.Visible = true
+Main.Parent = Screen
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 14)
+
+-- Título
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 48)
+TitleBar.BackgroundColor3 = Color3.fromRGB(79, 111, 255)
+TitleBar.Parent = Main
+Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 14)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -50, 1, 0)
+Title.Position = UDim2.new(0, 14, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "DEEPSEEK JALBREK"
+Title.TextColor3 = Color3.new(1,1,1)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TitleBar
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.fromOffset(36, 36)
+CloseBtn.Position = UDim2.new(1, -42, 0.5, -18)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 18
+CloseBtn.Parent = TitleBar
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 8)
+
+-- Scroll de opciones
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -12, 1, -60)
+Scroll.Position = UDim2.new(0, 6, 0, 54)
+Scroll.BackgroundTransparency = 1
+Scroll.ScrollBarThickness = 6
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+Scroll.Parent = Main
+
+local Layout = Instance.new("UIListLayout")
+Layout.Padding = UDim.new(0, 6)
+Layout.SortOrder = Enum.SortOrder.LayoutOrder
+Layout.Parent = Scroll
+
+Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, Layout.AbsoluteContentSize.Y + 12)
+end)
+
+-- ===================== CREAR OPCIONES =====================
+local function makeToggle(name, key, order)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -4, 0, 44)
+    btn.BackgroundColor3 = Color3.fromRGB(32, 32, 48)
+    btn.Text = ""
+    btn.LayoutOrder = order
+    btn.Parent = Scroll
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(0.7, 0, 1, 0)
+    label.Position = UDim2.new(0, 12, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = name
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 16
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = btn
+
+    local status = Instance.new("TextLabel")
+    status.Size = UDim2.new(0.28, 0, 1, 0)
+    status.Position = UDim2.new(0.7, 0, 0, 0)
+    status.BackgroundTransparency = 1
+    status.Text = "OFF"
+    status.TextColor3 = Color3.fromRGB(180, 60, 60)
+    status.Font = Enum.Font.GothamBold
+    status.TextSize = 15
+    status.Parent = btn
+
+    btn.MouseButton1Click:Connect(function()
+        S[key] = not S[key]
+        status.Text = S[key] and "ON" or "OFF"
+        status.TextColor3 = S[key] and Color3.fromRGB(60, 200, 100) or Color3.fromRGB(180, 60, 60)
+        btn.BackgroundColor3 = S[key] and Color3.fromRGB(40, 55, 90) or Color3.fromRGB(32, 32, 48)
+    end)
+end
+
+local function makeSlider(name, key, min, max, default, order)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -4, 0, 58)
+    frame.BackgroundColor3 = Color3.fromRGB(28, 28, 40)
+    frame.LayoutOrder = order
+    frame.Parent = Scroll
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -10, 0, 22)
+    label.Position = UDim2.new(0, 10, 0, 4)
+    label.BackgroundTransparency = 1
+    label.Text = name .. ": " .. default
+    label.TextColor3 = Color3.new(1,1,1)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 14
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = frame
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(0.9, 0, 0, 10)
+    bar.Position = UDim2.new(0.05, 0, 0, 34)
+    bar.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+    bar.Parent = frame
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+    local fill = Instance.new("Frame")
+    fill.Size = UDim2.new((default-min)/(max-min), 0, 1, 0)
+    fill.BackgroundColor3 = Color3.fromRGB(79, 111, 255)
+    fill.Parent = bar
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+    local dragging = false
+    bar.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+        end
+    end)
+    bar.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+    UserInput.InputChanged:Connect(function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseMovement) then
+            local rel = math.clamp((i.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+            local val = math.floor(min + (max-min)*rel)
+            S[key] = val
+            fill.Size = UDim2.new(rel, 0, 1, 0)
+            label.Text = name .. ": " .. val
+        end
+    end)
+end
+
+-- ===== 18 OPCIONES =====
+makeToggle("1. Aimbot", "Aimbot", 1)
+makeSlider("2. FOV Aimbot", "FOV", 50, 400, 180, 2)
+makeSlider("3. Smoothness", "Smooth", 1, 20, 5, 3)
+makeToggle("4. ESP", "ESP", 4)
+makeToggle("5. ESP Box", "ESPBox", 5)
+makeToggle("6. ESP Vida", "ESPHealth", 6)
+makeToggle("7. ESP Distancia", "ESPDist", 7)
+makeToggle("8. Hitbox Expander", "Hitbox", 8)
+makeSlider("9. Hitbox Size", "HitSize", 3, 40, 14, 9)
+makeToggle("10. Fly", "Fly", 10)
+makeToggle("11. Invisible", "Invisible", 11)
+makeToggle("12. Wallhack", "Wallhack", 12)
+makeToggle("13. Speed Hack", "Speed", 13)
+makeSlider("14. Speed Value", "SpeedValue", 16, 80, 28, 14)
+makeToggle("15. Jump Power", "Jump", 15)
+makeSlider("16. Jump Value", "JumpValue", 50, 200, 80, 16)
+makeToggle("17. Noclip", "Noclip", 17)
+makeToggle("18. Infinite Jump", "InfJump", 18)
+
+-- ===================== BOTONES =====================
+local menuOpen = true
+FloatBtn.MouseButton1Click:Connect(function()
+    menuOpen = not menuOpen
+    Main.Visible = menuOpen
+    FloatBtn.Text = menuOpen and "≡" or "＋"
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+    menuOpen = false
+    Main.Visible = false
+    FloatBtn.Text = "＋"
+end)
+
+-- Arrastrar botón flotante
+do
+    local drag, start, pos, moved
+    FloatBtn.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+            drag = true
+            moved = false
+            start = i.Position
+            pos = FloatBtn.Position
+        end
+    end)
+    FloatBtn.InputChanged:Connect(function(i)
+        if not drag then return end
+        local d = i.Position - start
+        if d.Magnitude > 10 then moved = true end
+        local vp = Camera.ViewportSize
+        FloatBtn.Position = UDim2.fromOffset(
+            math.clamp(pos.X.Offset + d.X, 8, vp.X-76),
+            math.clamp(pos.Y.Offset + d.Y, 8, vp.Y-76)
+        )
+    end)
+    FloatBtn.InputEnded:Connect(function() drag = false end)
+end
+
+-- ===================== LÓGICA =====================
+local function getClosest()
+    local closest, dist = nil, S.FOV
+    local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr \~= LocalPlayer and plr.Character then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            local part = plr.Character:FindFirstChild(S.AimPart) or plr.Character:FindFirstChild("Head")
+            if hum and hum.Health > 0 and part then
+                local sp, on = Camera:WorldToViewportPoint(part.Position)
+                if on and sp.Z > 0 then
+                    local d = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+                    if d < dist then closest = part dist = d end
+                end
+            end
+        end
+    end
+    return closest
+end
+
+local function clearESP(plr)
+    if ESPFolder[plr] then
+        for _, o in pairs(ESPFolder[plr]) do pcall(function() o:Destroy() end) end
+        ESPFolder[plr] = nil
+    end
+end
+
+RunService.RenderStepped:Connect(function()
+    -- Aimbot
+    if S.Aimbot then
+        local t = getClosest()
+        if t then
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, t.Position), 1/math.max(S.Smooth,1))
+        end
+    end
+
+    -- ESP
+    if S.ESP then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr \~= LocalPlayer and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid") then
+                if not ESPFolder[plr] then
+                    local hl = Instance.new("Highlight")
+                    hl.FillTransparency = 0.6
+                    hl.OutlineTransparency = 0
+                    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                    hl.FillColor = Color3.fromRGB(79,111,255)
+                    hl.OutlineColor = Color3.fromRGB(79,111,255)
+                    hl.Parent = plr.Character
+                    ESPFolder[plr] = {hl = hl}
+                end
+                ESPFolder[plr].hl.Enabled = S.ESPBox
+            else
+                clearESP(plr)
+            end
+        end
+    else
+        for p in pairs(ESPFolder) do clearESP(p) end
+    end
+
+    -- Hitbox
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr \~= LocalPlayer and plr.Character then
+            local root = plr.Character:FindFirstChild("HumanoidRootPart")
+            if root then
+                if S.Hitbox then
+                    root.Size = Vector3.new(S.HitSize, S.HitSize, S.HitSize)
+                    root.Transparency = 0.6
+                    root.CanCollide = false
+                else
+                    root.Size = Vector3.new(2,2,1)
+                    root.Transparency = 1
+                end
+            end
+        end
+    end
+
+    -- Fly
+    local char = LocalPlayer.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if S.Fly and root then
+        if not flyBV then
+            flyBV = Instance.new("BodyVelocity")
+            flyBV.MaxForce = Vector3.new(9e9,9e9,9e9)
+            flyBV.Parent = root
+            flyBG = Instance.new("BodyGyro")
+            flyBG.MaxTorque = Vector3.new(9e9,9e9,9e9)
+            flyBG.Parent = root
+        end
+        local dir = Vector3.zero
+        if UserInput:IsKeyDown(Enum.KeyCode.W) then dir += Camera.CFrame.LookVector end
+        if UserInput:IsKeyDown(Enum.KeyCode.S) then dir -= Camera.CFrame.LookVector end
+        if UserInput:IsKeyDown(Enum.KeyCode.A) then dir -= Camera.CFrame.RightVector end
+        if UserInput:IsKeyDown(Enum.KeyCode.D) then dir += Camera.CFrame.RightVector end
+        if UserInput:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.yAxis end
+        if UserInput:IsKeyDown(Enum.KeyCode.LeftShift) then dir -= Vector3.yAxis end
+        flyBV.Velocity = dir.Magnitude > 0 and dir.Unit * 55 or Vector3.zero
+        flyBG.CFrame = Camera.CFrame
+    else
+        if flyBV then flyBV:Destroy() flyBV = nil end
+        if flyBG then flyBG:Destroy() flyBG = nil end
+    end
+
+    -- Invisible
+    if char then
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") or p:IsA("Decal") then
+                p.LocalTransparencyModifier = S.Invisible and 1 or 0
+            end
+        end
+    end
+
+    -- Wallhack
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr \~= LocalPlayer and plr.Character then
+            for _, p in ipairs(plr.Character:GetDescendants()) do
+                if p:IsA("BasePart") then
+                    p.Material = S.Wallhack and Enum.Material.ForceField or Enum.Material.Plastic
+                end
+            end
+        end
+    end
+
+    -- Speed
+    if hum then
+        hum.WalkSpeed = S.Speed and S.SpeedValue or 16
+    end
+
+    -- Jump
+    if hum then
+        hum.JumpPower = S.Jump and S.JumpValue or 50
+    end
+
+    -- Noclip
+    if S.Noclip and char then
+        for _, p in ipairs(char:GetDescendants()) do
+            if p:IsA("BasePart") then p.CanCollide = false end
+        end
+    end
+end)
+
+-- Infinite Jump
+UserInput.JumpRequest:Connect(function()
+    if S.InfJump and LocalPlayer.Character then
+        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+    end
+end)
+
+Players.PlayerRemoving:Connect(clearESP)
+
+notify("DEEPSEEK JALBREK listo · 18 opciones")
+print("[DEEPSEEK] menú custom cargado")
